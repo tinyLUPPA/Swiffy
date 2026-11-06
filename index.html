@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flash Arcade - Web SWF Player</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220%22%20width=%22100%22%20height=%22100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
+  <!-- Load Local Ruffle Engine with CDN fallback -->
+  <script src="vendor/ruffle/ruffle.js"></script>
+</head>
+<body>
+
+  <!-- Top App Header -->
+  <header class="app-header">
+    <div class="logo-group" id="btn-home" title="Back to Game Lobby">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24">
+          <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+        </svg>
+      </div>
+      <div class="logo-text">
+        <span class="logo-title">Flash Arcade</span>
+        <span class="logo-badge">Web SWF Emulator</span>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button class="btn btn-outline" id="btn-library">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+          <line x1="8" y1="21" x2="16" y2="21"></line>
+          <line x1="12" y1="17" x2="12" y2="21"></line>
+        </svg>
+        <span>Library</span>
+        <span class="badge" id="library-count-badge">0</span>
+      </button>
+
+      <button class="btn btn-outline btn-icon-only" id="btn-shortcuts" title="Keyboard Shortcuts (?)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2" y="4" width="20" height="16" rx="2"/>
+          <line x1="6" y1="8" x2="6" y2="8"/>
+          <line x1="10" y1="8" x2="10" y2="8"/>
+          <line x1="14" y1="8" x2="14" y2="8"/>
+          <line x1="18" y1="8" x2="18" y2="8"/>
+          <line x1="7" y1="12" x2="17" y2="12"/>
+          <line x1="7" y1="16" x2="17" y2="16"/>
+        </svg>
+      </button>
+
+      <button class="btn btn-outline btn-icon-only" id="btn-settings" title="Player Settings">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+
+      <button class="btn btn-primary" id="btn-upload-nav">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="17 8 12 3 7 8"></polyline>
+          <line x1="12" y1="3" x2="12" y2="15"></line>
+        </svg>
+        <span>Open SWF</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Views Container -->
+  <main class="main-wrapper">
+
+    <!-- View 1: Lobby / Upload Screen -->
+    <section class="view-section active" id="view-lobby">
+      <div class="lobby-container">
+        
+        <div class="hero-header">
+          <div class="hero-tag">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+            </svg>
+            Pure WebAssembly Flash Player
+          </div>
+          <h1 class="hero-title">Play Flash Games Directly in Your Browser</h1>
+          <p class="hero-subtitle">Drag and drop any .SWF game or animation to launch instantly. No plugins, no Flash installation, completely safe and 100% offline-ready.</p>
+        </div>
+
+        <!-- Big Interactive Dropzone -->
+        <div class="dropzone-box" id="dropzone">
+          <div class="dropzone-icon-wrap">
+            <svg viewBox="0 0 24 24">
+              <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/>
+            </svg>
+          </div>
+          <h3 class="dropzone-heading">Drop your .SWF file here</h3>
+          <p class="dropzone-subheading">or click anywhere in this box to select a file from your computer</p>
+        </div>
+
+        <!-- Action Buttons (Independent from dropzone clicks) -->
+        <div class="dropzone-actions" id="dropzone-actions">
+          <button type="button" class="btn btn-primary" id="btn-browse-file">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span>Browse .SWF File</span>
+          </button>
+          <button type="button" class="btn btn-outline" id="btn-demo-file">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            <span>Try Demo Game</span>
+          </button>
+        </div>
+
+        <input type="file" id="file-input" class="file-input-hidden" accept=".swf">
+
+        <!-- Feature Cards Grid -->
+        <div class="features-grid">
+          <div class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>
+            </div>
+            <div class="feature-text">
+              <h4>100% Private</h4>
+              <p>Everything runs strictly inside your local browser. Your games are never uploaded to any remote server.</p>
+            </div>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24"><path d="M13 2.05v3.03c3.39.49 6 3.39 6 6.92 0 .9-.18 1.75-.48 2.54l2.6 1.53c.56-1.24.88-2.62.88-4.07 0-5.18-3.95-9.45-9-9.95zM12 19c-3.87 0-7-3.13-7-7 0-3.53 2.61-6.43 6-6.92V2.05c-5.06.5-9 4.76-9 9.95 0 5.52 4.47 10 9.99 10 3.31 0 6.24-1.61 8.01-4.09l-2.42-1.42A6.99 6.99 0 0 1 12 19z"/></svg>
+            </div>
+            <div class="feature-text">
+              <h4>Ruffle WebAssembly</h4>
+              <p>Modern open-source Flash Player emulator supporting ActionScript 1, 2, and 3 content.</p>
+            </div>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24"><path d="M19 12v7H5v-7H3v7c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-7h-2zm-6 .67l2.59-2.58L17 11.5l-5 5-5-5 1.41-1.41L11 12.67V3h2z"/></svg>
+            </div>
+            <div class="feature-text">
+              <h4>Local Library</h4>
+              <p>Uploaded games are automatically cached in browser storage for instant 1-click replay anytime.</p>
+            </div>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+            </div>
+            <div class="feature-text">
+              <h4>Pro Controls</h4>
+              <p>Fullscreen, aspect ratio scaling, pause/restart, screenshots, and custom hotkeys.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Saved Games Section in Lobby -->
+        <div class="recent-section" id="lobby-recent-section" style="display: none;">
+          <div class="section-header">
+            <h3 class="section-title">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+              <span>Your Game Library</span>
+            </h3>
+            <button class="btn btn-outline btn-sm" id="btn-clear-library">Clear All</button>
+          </div>
+          <div class="games-grid" id="lobby-games-grid">
+            <!-- Dynamic game cards -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- View 2: Active Player Screen -->
+    <section class="view-section" id="view-player">
+      <div class="player-view">
+        
+        <!-- Game Topbar -->
+        <div class="game-topbar">
+          <div class="game-topbar-left">
+            <button class="btn btn-outline btn-sm" id="btn-back-lobby" title="Back to Lobby">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+              </svg>
+              <span>Back</span>
+            </button>
+            <span class="game-title-display" id="active-game-title">Flash Game</span>
+          </div>
+
+          <div class="metadata-pills" id="meta-pills-container">
+            <span class="meta-pill" id="meta-resolution">-- x --</span>
+            <span class="meta-pill" id="meta-fps">-- FPS</span>
+            <span class="meta-pill" id="meta-version">SWF</span>
+            <span class="meta-pill" id="meta-size">-- KB</span>
+          </div>
+        </div>
+
+        <!-- Main Stage Container -->
+        <div class="player-stage" id="stage-viewport">
+          <div class="ruffle-wrapper" id="player-container">
+            <!-- Ruffle Player will be injected here -->
+          </div>
+        </div>
+
+        <!-- Controls Dock -->
+        <div class="player-dock">
+          <!-- Playback Group -->
+          <div class="dock-group">
+            <button class="btn btn-outline btn-sm" id="ctrl-restart" title="Restart Game (R)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <polyline points="1 20 1 14 7 14"></polyline>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+              </svg>
+              <span>Restart</span>
+            </button>
+
+            <button class="btn btn-outline btn-sm" id="ctrl-playpause" title="Pause / Play (Space)">
+              <svg id="icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="6" y="4" width="4" height="16"></rect>
+                <rect x="14" y="4" width="4" height="16"></rect>
+              </svg>
+              <svg id="icon-play" style="display:none;" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              <span id="label-playpause">Pause</span>
+            </button>
+
+            <!-- Volume -->
+            <div class="volume-control-wrap" title="Volume Slider (M to Mute)">
+              <button class="btn btn-outline btn-sm btn-icon-only" id="ctrl-mute" style="border:none; padding: 2px;">
+                <svg id="icon-volume-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                </svg>
+                <svg id="icon-volume-muted" style="display:none;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <line x1="23" y1="9" x2="17" y2="15"></line>
+                  <line x1="17" y1="9" x2="23" y2="15"></line>
+                </svg>
+              </button>
+              <input type="range" class="volume-slider" id="ctrl-volume-slider" min="0" max="1" step="0.05" value="1">
+            </div>
+          </div>
+
+          <!-- Display & Options Group -->
+          <div class="dock-group">
+            <!-- Scaling Mode -->
+            <select class="select-input" id="ctrl-scale-mode" title="Aspect Ratio & Scaling">
+              <option value="showAll" selected>Fit (Aspect Ratio)</option>
+              <option value="exactFit">Stretch to Fill</option>
+              <option value="noScale">Original (1:1)</option>
+              <option value="noBorder">Crop & Fill</option>
+            </select>
+
+            <!-- Screenshot Button -->
+            <button class="btn btn-outline btn-sm" id="ctrl-screenshot" title="Take Screenshot (S)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+              <span>Screenshot</span>
+            </button>
+
+            <!-- Fullscreen Button -->
+            <button class="btn btn-outline btn-sm" id="ctrl-fullscreen" title="Toggle Fullscreen (F)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+              </svg>
+              <span>Fullscreen</span>
+            </button>
+
+            <!-- Load Another File Button -->
+            <button class="btn btn-primary btn-sm" id="ctrl-open-new" title="Open Another SWF (O)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              <span>New Game</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Global Fullscreen Drag Overlay -->
+  <div class="global-drag-overlay" id="drag-overlay">
+    <div class="drag-modal">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+        <polyline points="17 8 12 3 7 8"></polyline>
+        <line x1="12" y1="3" x2="12" y2="15"></line>
+      </svg>
+      <h2>Drop .SWF to Launch Game</h2>
+    </div>
+  </div>
+
+  <!-- Library Modal -->
+  <div class="modal-backdrop" id="modal-library">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+          </svg>
+          <span>Saved Games Library</span>
+        </h3>
+        <button class="btn btn-outline btn-sm btn-icon-only" id="btn-close-library">✕</button>
+      </div>
+      <div class="modal-body" id="modal-library-body">
+        <div class="games-grid" id="modal-games-grid">
+          <!-- Library list populated dynamically -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline btn-sm" id="btn-modal-clear-library">Clear All Games</button>
+        <button class="btn btn-primary btn-sm" id="btn-modal-close-library-action">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shortcuts Modal -->
+  <div class="modal-backdrop" id="modal-shortcuts">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="4" width="20" height="16" rx="2"/>
+            <line x1="6" y1="8" x2="6" y2="8"/>
+            <line x1="10" y1="8" x2="10" y2="8"/>
+            <line x1="14" y1="8" x2="14" y2="8"/>
+            <line x1="18" y1="8" x2="18" y2="8"/>
+          </svg>
+          <span>Keyboard Shortcuts</span>
+        </h3>
+        <button class="btn btn-outline btn-sm btn-icon-only" id="btn-close-shortcuts">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="shortcuts-grid">
+          <div class="shortcut-row">
+            <span class="shortcut-name">Toggle Fullscreen</span>
+            <kbd>F</kbd> or <kbd>F11</kbd>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-name">Pause / Resume Game</span>
+            <kbd>P</kbd>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-name">Restart Current Game</span>
+            <kbd>R</kbd>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-name">Toggle Audio Mute</span>
+            <kbd>M</kbd>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-name">Take Screenshot</span>
+            <kbd>S</kbd>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-name">Open / Upload New SWF</span>
+            <kbd>O</kbd>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-name">Open Game Library</span>
+            <kbd>L</kbd>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-name">Close Modals / Exit Fullscreen</span>
+            <kbd>Esc</kbd>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary btn-sm" id="btn-shortcuts-close-action">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="modal-settings">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>Preferences & Settings</span>
+        </h3>
+        <button class="btn btn-outline btn-sm btn-icon-only" id="btn-close-settings">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-item">
+          <div class="setting-info">
+            <h5>Auto-Save to Library</h5>
+            <p>Automatically store uploaded games in your browser's IndexedDB</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setting-autosave" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-item">
+          <div class="setting-info">
+            <h5>Default Scale Mode</h5>
+            <p>How the Flash stage fits inside your browser window</p>
+          </div>
+          <select class="select-input" id="setting-default-scale">
+            <option value="showAll" selected>Fit (Aspect Ratio)</option>
+            <option value="exactFit">Stretch to Fill</option>
+            <option value="noScale">Original (1:1)</option>
+            <option value="noBorder">Crop & Fill</option>
+          </select>
+        </div>
+
+        <div class="setting-item">
+          <div class="setting-info">
+            <h5>UI Sound Feedback</h5>
+            <p>Play subtle audio cues when clicking controls</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setting-soundfx" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary btn-sm" id="btn-settings-close-action">Save & Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Scripts -->
+  <script src="js/db.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

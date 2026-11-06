@@ -1,0 +1,13 @@
+# Dependencies
+node_modules/
+package-lock.json
+
+# Logs & temp
+*.log
+.DS_Store
+Thumbs.db
+
+# Test artifacts
+screenshot_*.png
+test_*.js
+verify_*.js
