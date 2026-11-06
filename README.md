@@ -2,6 +2,8 @@
 
 A modern, fast, and 100% private web-based Flash (.SWF) game and animation player. Drop any `.swf` file directly into your browser and start playing immediately without Flash plugins or browser extensions.
 
+🎮 **Live Web App:** [https://tinyluppa.github.io/swf-web-player/](https://tinyluppa.github.io/swf-web-player/)
+
 Powered by [Ruffle](https://ruffle.rs/), the high-performance Flash Player emulator written in Rust and compiled to WebAssembly.
 
 ---
