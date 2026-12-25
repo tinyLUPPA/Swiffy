@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Lightweight Static HTTP Server for SWF Web Player
+Lightweight Static HTTP Server for Swiffy (Web SWF Player)
 Configures proper MIME types for WebAssembly (.wasm) and Flash (.swf)
 and automatically launches the default web browser.
 """
@@ -76,7 +76,7 @@ def run():
     
     with socketserver.TCPServer(server_address, SWFHandler) as httpd:
         print("\n" + "=" * 60)
-        print("  ⚡ FLASH ARCADE - WEB SWF PLAYER RUNNING")
+        print("  SWIFFY - WEB SWF PLAYER RUNNING")
         print("=" * 60)
         print(f"  URL:      {url}")
         print(f"  Folder:   {DIRECTORY}")

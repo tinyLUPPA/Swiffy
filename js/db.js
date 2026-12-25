@@ -1,5 +1,5 @@
 /**
- * IndexedDB Storage Helper for SWF Web Player
+ * IndexedDB Storage Helper for Swiffy (Web SWF Player)
  * Handles persistent local storage of uploaded SWF games.
  */
 

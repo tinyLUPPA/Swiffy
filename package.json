@@ -1,7 +1,7 @@
 {
   "name": "swf-web-player",
   "version": "1.0.0",
-  "description": "Modern WebAssembly Flash SWF Game Player for Web",
+  "description": "Swiffy — WebAssembly Flash (SWF) player for the browser",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

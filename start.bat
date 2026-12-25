@@ -1,9 +1,9 @@
 @echo off
-title Flash Arcade - Web SWF Player
+title Swiffy - Web SWF Player
 cd /d "%~dp0"
 
 echo ============================================================
-echo   Launching Flash Arcade - Web SWF Player...
+echo   Launching Swiffy - Web SWF Player...
 echo ============================================================
 
 where python >nul 2>&1

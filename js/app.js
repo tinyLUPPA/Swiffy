@@ -1,5 +1,5 @@
 /**
- * Main Application Orchestrator for SWF Web Player
+ * Main Application Orchestrator for Swiffy (Web SWF Player)
  */
 
 // Embedded Pong SWF binary (Base64) for instant, zero-latency local playback
@@ -82,6 +82,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const settingSoundFx = document.getElementById('setting-soundfx');
 
   const toastContainer = document.getElementById('toast-container');
+  const swiffyLoader = document.getElementById('swiffy-loader');
+  const loaderTitle = document.getElementById('loader-title');
+  const loaderStatus = document.getElementById('loader-status');
 
   // Application Settings State
   const settings = {
@@ -144,21 +147,22 @@ document.addEventListener('DOMContentLoaded', () => {
     
     let iconSvg = '';
     if (type === 'success') {
-      iconSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>';
+      iconSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>';
     } else if (type === 'error') {
-      iconSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+      iconSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
     } else {
-      iconSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+      iconSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
     }
 
-    toast.innerHTML = `${iconSvg}<span>${message}</span>`;
+    toast.innerHTML = iconSvg;
+    const textEl = document.createElement('span');
+    textEl.textContent = message;
+    toast.appendChild(textEl);
     toastContainer.appendChild(toast);
 
     setTimeout(() => {
-      toast.style.opacity = '0';
-      toast.style.transform = 'translateY(8px)';
-      toast.style.transition = 'all 0.25s ease';
-      setTimeout(() => toast.remove(), 250);
+      toast.classList.add('toast-leaving');
+      setTimeout(() => toast.remove(), 160);
     }, 3200);
   }
 
@@ -219,6 +223,72 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  function showLoader(title, statusText = 'Reading SWF…') {
+    loaderTitle.textContent = title || 'Swiffy';
+    loaderStatus.textContent = statusText;
+    swiffyLoader.setAttribute('aria-hidden', 'false');
+    swiffyLoader.classList.add('active');
+  }
+
+  function updateLoaderStatus(statusText) {
+    loaderStatus.textContent = statusText;
+  }
+
+  function hideLoader() {
+    swiffyLoader.classList.remove('active');
+    swiffyLoader.setAttribute('aria-hidden', 'true');
+  }
+
+  function formatFileSize(bytes) {
+    if (bytes >= 1024 * 1024) {
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+    return `${Math.max(1, (bytes / 1024)).toFixed(1)} KB`;
+  }
+
+  async function launchWithLoader({ title, loadRecord, successMessage, onAfterLoad }) {
+    closeAllModals();
+    activeGameTitle.textContent = title;
+    metaResolution.textContent = '-- × --';
+    metaFps.textContent = '-- FPS';
+    metaVersion.textContent = 'SWF';
+    metaSize.textContent = '-- KB';
+
+    showLoader(title, 'Reading SWF…');
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const minDelay = prefersReducedMotion ? Promise.resolve() : new Promise((resolve) => setTimeout(resolve, 450));
+
+    try {
+      const { buffer, size } = await loadRecord();
+      metaSize.textContent = formatFileSize(size ?? buffer.byteLength);
+
+      updateLoaderStatus('Initializing Ruffle…');
+      window.swfPlayer.scaleMode = settings.defaultScale;
+      ctrlScaleMode.value = settings.defaultScale;
+
+      await Promise.all([
+        window.swfPlayer.loadSWF(buffer, title),
+        minDelay
+      ]);
+
+      playUiSound('launch');
+      switchView('player');
+      hideLoader();
+
+      if (successMessage) {
+        showToast(successMessage, 'success');
+      }
+
+      if (onAfterLoad) {
+        await onAfterLoad(buffer);
+      }
+    } catch (err) {
+      hideLoader();
+      throw err;
+    }
+  }
+
   // Load SWF File Logic
   async function handleFile(file) {
     if (!file) return;
@@ -229,38 +299,26 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const cleanTitle = file.name.replace(/\.swf$/i, '').replace(/[_-]/g, ' ');
-    activeGameTitle.textContent = cleanTitle;
-
-    // Reset metadata display
-    metaResolution.textContent = '-- x --';
-    metaFps.textContent = '-- FPS';
-    metaVersion.textContent = 'SWF';
-    metaSize.textContent = `${(file.size / (1024 * 1024)).toFixed(2)} MB`;
-
-    showToast(`Loading "${cleanTitle}"...`, 'info');
 
     try {
-      const buffer = await file.arrayBuffer();
-
-      // Set scale mode from settings before loading
-      window.swfPlayer.scaleMode = settings.defaultScale;
-      ctrlScaleMode.value = settings.defaultScale;
-
-      await window.swfPlayer.loadSWF(buffer, cleanTitle);
-      playUiSound('launch');
-
-      switchView('player');
-      showToast(`Now playing: ${cleanTitle}`, 'success');
-
-      // Auto-save to IndexedDB if enabled
-      if (settings.autosave) {
-        await window.gameDB.saveGame({
-          name: cleanTitle,
-          size: file.size,
-          data: buffer
-        });
-        refreshLibrary();
-      }
+      await launchWithLoader({
+        title: cleanTitle,
+        loadRecord: async () => ({
+          buffer: await file.arrayBuffer(),
+          size: file.size
+        }),
+        successMessage: `Now playing: ${cleanTitle}`,
+        onAfterLoad: async (buffer) => {
+          if (settings.autosave) {
+            await window.gameDB.saveGame({
+              name: cleanTitle,
+              size: file.size,
+              data: buffer
+            });
+            refreshLibrary();
+          }
+        }
+      });
     } catch (err) {
       console.error('Failed to run SWF file:', err);
       showToast(`Error launching game: ${err.message || 'Unknown error'}`, 'error');
@@ -269,29 +327,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Load Demo File Logic
   async function loadDemo() {
-    showToast('Launching Pong Demo...', 'info');
     try {
-      let buffer = null;
-      if (typeof PONG_DEMO_B64 !== 'undefined' && PONG_DEMO_B64) {
-        // Use embedded base64 for instant, zero-network local playback
-        buffer = base64ToArrayBuffer(PONG_DEMO_B64);
-      } else {
-        const response = await fetch('demo.swf');
-        if (!response.ok) throw new Error('Demo SWF not found on server');
-        buffer = await response.arrayBuffer();
-      }
-
-      const demoTitle = 'Pong Classic';
-      activeGameTitle.textContent = demoTitle;
-      metaSize.textContent = `${(buffer.byteLength / 1024).toFixed(1)} KB`;
-
-      window.swfPlayer.scaleMode = settings.defaultScale;
-      ctrlScaleMode.value = settings.defaultScale;
-
-      await window.swfPlayer.loadSWF(buffer, demoTitle);
-      playUiSound('launch');
-      switchView('player');
-      showToast('Pong loaded successfully! Use Up / Down arrows or W / S to play.', 'success');
+      await launchWithLoader({
+        title: 'Pong Classic',
+        loadRecord: async () => {
+          let buffer = null;
+          if (typeof PONG_DEMO_B64 !== 'undefined' && PONG_DEMO_B64) {
+            buffer = base64ToArrayBuffer(PONG_DEMO_B64);
+          } else {
+            const response = await fetch('demo.swf');
+            if (!response.ok) throw new Error('Demo SWF not found on server');
+            buffer = await response.arrayBuffer();
+          }
+          return { buffer, size: buffer.byteLength };
+        },
+        successMessage: 'Pong loaded! Use Up / Down arrows or W / S to play.'
+      });
     } catch (e) {
       console.error('Demo error:', e);
       showToast('Could not load demo: ' + e.message, 'error');
@@ -322,7 +373,10 @@ document.addEventListener('DOMContentLoaded', () => {
   function renderCards(summaries, container) {
     container.innerHTML = '';
     if (summaries.length === 0) {
-      container.innerHTML = `<div style="grid-column: 1 / -1; text-align:center; padding: 2rem; color: var(--text-dim);">No saved games in your library yet. Drag & drop any .SWF file to start playing!</div>`;
+      const empty = document.createElement('div');
+      empty.className = 'library-empty';
+      empty.textContent = 'No saved SWF files yet. Drop a file above to get started.';
+      container.appendChild(empty);
       return;
     }
 
@@ -330,36 +384,49 @@ document.addEventListener('DOMContentLoaded', () => {
       const card = document.createElement('div');
       card.className = 'game-card';
 
-      const sizeStr = (game.size / (1024 * 1024)).toFixed(2) + ' MB';
+      const sizeStr = game.size >= 1024 * 1024
+        ? `${(game.size / (1024 * 1024)).toFixed(2)} MB`
+        : `${Math.max(1, Math.round(game.size / 1024))} KB`;
       const dateStr = new Date(game.lastPlayed || game.addedAt).toLocaleDateString();
 
-      card.innerHTML = `
-        <div class="game-card-info" data-id="${game.id}">
-          <div class="game-card-name" title="${game.name}">${game.name}</div>
-          <div class="game-card-meta">${sizeStr} • Played ${dateStr}</div>
-        </div>
-        <div class="game-card-actions">
-          <button class="btn btn-primary btn-sm btn-play-game" data-id="${game.id}" title="Play Now">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-              <polygon points="5 3 19 12 5 21 5 3"></polygon>
-            </svg>
-            <span>Play</span>
-          </button>
-          <button class="btn btn-outline btn-sm btn-icon-only btn-delete-game" data-id="${game.id}" title="Remove from Library">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="3 6 5 6 21 6"></polyline>
-              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-            </svg>
-          </button>
-        </div>
+      const info = document.createElement('div');
+      info.className = 'game-card-info';
+      const nameEl = document.createElement('div');
+      nameEl.className = 'game-card-name';
+      nameEl.title = game.name;
+      nameEl.textContent = game.name;
+      const metaEl = document.createElement('div');
+      metaEl.className = 'game-card-meta';
+      metaEl.textContent = `${sizeStr} · ${dateStr}`;
+      info.appendChild(nameEl);
+      info.appendChild(metaEl);
+
+      const actions = document.createElement('div');
+      actions.className = 'game-card-actions';
+      actions.innerHTML = `
+        <button type="button" class="btn btn-primary btn-sm btn-play-game" title="Play">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+          </svg>
+          <span>Play</span>
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm btn-icon-only btn-delete-game" title="Remove from Library" aria-label="Remove from Library">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          </svg>
+        </button>
       `;
+
+      card.appendChild(info);
+      card.appendChild(actions);
 
       // Event listener for playing game from library
       card.querySelector('.btn-play-game').addEventListener('click', async (e) => {
         e.stopPropagation();
         await launchGameById(game.id);
       });
-      card.querySelector('.game-card-info').addEventListener('click', async () => {
+      info.addEventListener('click', async () => {
         await launchGameById(game.id);
       });
 
@@ -378,22 +445,18 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function launchGameById(id) {
-    showToast('Loading game from library...', 'info');
     try {
       const record = await window.gameDB.getGame(id);
       if (!record || !record.data) throw new Error('Game data not found');
 
-      activeGameTitle.textContent = record.name;
-      metaSize.textContent = `${(record.size / (1024 * 1024)).toFixed(2)} MB`;
-
-      window.swfPlayer.scaleMode = settings.defaultScale;
-      ctrlScaleMode.value = settings.defaultScale;
-
-      await window.swfPlayer.loadSWF(record.data, record.name);
-      playUiSound('launch');
-      closeAllModals();
-      switchView('player');
-      showToast(`Now playing: ${record.name}`, 'success');
+      await launchWithLoader({
+        title: record.name,
+        loadRecord: async () => ({
+          buffer: record.data,
+          size: record.size
+        }),
+        successMessage: `Now playing: ${record.name}`
+      });
     } catch (e) {
       console.error(e);
       showToast('Failed to launch: ' + e.message, 'error');

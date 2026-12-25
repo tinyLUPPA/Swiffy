@@ -1,5 +1,5 @@
 /**
- * Native Node.js Static Server for SWF Web Player
+ * Native Node.js Static Server for Swiffy (Web SWF Player)
  * Zero external dependencies.
  */
 
@@ -71,7 +71,7 @@ function startServer(port) {
   server.listen(port, '127.0.0.1', () => {
     const url = `http://localhost:${port}`;
     console.log('\n============================================================');
-    console.log('  ⚡ FLASH ARCADE - WEB SWF PLAYER RUNNING (Node.js)');
+    console.log('  SWIFFY - WEB SWF PLAYER RUNNING (Node.js)');
     console.log('============================================================');
     console.log(`  URL:     ${url}`);
     console.log('  Press Ctrl+C to stop.');
